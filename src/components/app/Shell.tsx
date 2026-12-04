@@ -135,8 +135,8 @@ function Sidebar({ onNavigate, onClose }: { onNavigate?: () => void; onClose?: (
     <div className="on-dark flex h-full w-full flex-col bg-[#0b0b0b] text-paper">
       <div className="flex items-center gap-3 px-5 pt-5 pb-4">
         {/* the mark alone, no wordmark; screen readers still hear the name */}
-        <span role="img" aria-label="KeroSOP" className="grid size-9 place-items-center rounded-[7px] bg-red">
-          <LogoMark tone="paper" className="h-6 w-auto" />
+        <span role="img" aria-label="KeroSOP" className="inline-flex">
+          <LogoMark tone="paper" className="h-8 w-auto" />
         </span>
         {onClose && (
           <button type="button" onClick={onClose} aria-label="Close menu" className="fixed top-3 right-3 inline-flex size-11 items-center justify-center rounded-full text-white sm:right-4">
@@ -435,8 +435,8 @@ function Shell({ children }: { user: AuthUser; children: ReactNode }) {
 
       <header className="sticky top-0 z-30 bg-[#0b0b0b]/90 text-paper backdrop-blur-md">
         <div className="flex h-16 items-center gap-2 px-3 sm:px-4 lg:pr-5 lg:pl-1">
-          <AppLink href="/" aria-label="KeroSOP dashboard" className="grid size-9 shrink-0 place-items-center rounded-[7px] bg-red lg:hidden">
-            <LogoMark tone="paper" className="h-6 w-auto" />
+          <AppLink href="/" aria-label="KeroSOP dashboard" className="inline-flex shrink-0 lg:hidden">
+            <LogoMark tone="paper" className="h-8 w-auto" />
           </AppLink>
           <button ref={menuTrigger} type="button" aria-expanded={menu} onClick={() => setMenu(true)} className="order-last inline-flex size-11 items-center justify-center rounded-full lg:hidden" aria-label="Open menu">
             <span className="relative block h-3 w-5" aria-hidden="true">

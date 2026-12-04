@@ -110,7 +110,7 @@ export function Nav() {
                 onClick={close}
                 className="flex h-full items-center justify-self-start"
               >
-                <Logo tone={onColour ? "paper" : "ink"} className="block h-7 w-auto" />
+                <Logo tone={onColour ? "paper" : "ink"} className="block h-10 w-auto" />
               </a>
 
               <nav

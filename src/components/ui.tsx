@@ -33,23 +33,20 @@ export const CAT_HEAD =
   "M212 518 C 172 430, 152 330, 172 258 C 186 210, 230 192, 275 200 C 350 214, 425 262, 482 337 C 590 292, 700 292, 805 337 C 862 262, 937 214, 1012 200 C 1057 192, 1101 210, 1115 258 C 1135 330, 1115 430, 1080 518 C 1150 610, 1176 720, 1150 840 C 1108 1010, 890 1062, 645 1064 C 400 1062, 178 1012, 130 845 C 108 720, 138 610, 212 518 Z";
 export const CAT_BRIDGE = "M584 700 C 612 664, 676 664, 704 700";
 
-/** KeroSOP mark: a cat in round reading glasses. Strokes are weighted for small sizes. */
+/** KeroSOP mark: the glossy black cat in round glasses (public/logo.png, 240x216). */
 export function LogoMark({ className = "", tone = "ink" }: { className?: string; tone?: "ink" | "paper" }) {
   return (
-    <svg
-      viewBox="56 148 1178 964"
-      className={className}
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/logo.png"
+      width={240}
+      height={216}
+      alt=""
       aria-hidden="true"
-      fill="none"
-      stroke={tone === "ink" ? "var(--ink)" : "var(--paper)"}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d={CAT_HEAD} strokeWidth="66" />
-      <circle cx="414" cy="707" r="150" strokeWidth="56" />
-      <circle cx="866" cy="707" r="150" strokeWidth="56" />
-      <path d={CAT_BRIDGE} strokeWidth="50" />
-    </svg>
+      draggable={false}
+      // on dark grounds a thin white rim keeps the black cat's silhouette readable
+      className={`${tone === "paper" ? "[filter:drop-shadow(0_0_0.6px_#fff)_drop-shadow(0_0_0.6px_#fff)]" : ""} ${className}`}
+    />
   );
 }
 
