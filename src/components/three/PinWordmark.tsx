@@ -55,7 +55,39 @@ function sampleWord(text: string, family: string, cols?: number) {
       const y = Math.floor((r + 0.5) * cell);
       on.push(data[(y * canvas.width + x) * 4 + 3] > 120);
     }
-  return { on, cols };
+  // Antialiasing can leave a lone sampled pin just outside a letter's outline.
+  const cleaned = on.map((lit, i) => {
+    if (!lit) return false;
+    const row = Math.floor(i / cols);
+    const col = i % cols;
+    return [-1, 0, 1].some((dy) =>
+      [-1, 0, 1].some((dx) => {
+        const y = row + dy;
+        const x = col + dx;
+        return (dx !== 0 || dy !== 0) && y >= 0 && y < ROWS && x >= 0 && x < cols && on[y * cols + x];
+      }),
+    );
+  });
+  // The first O can rasterise with a single pin protruding above its crown.
+  // Remove that protrusion without changing the rest of the sampled letters.
+  const firstO = text.indexOf("O");
+  if (firstO >= 0) {
+    const left = (canvas.width - m.width) / 2;
+    const start = left + ctx.measureText(text.slice(0, firstO)).width;
+    const end = left + ctx.measureText(text.slice(0, firstO + 1)).width;
+    for (let r = 0; r < ROWS - 1; r++) {
+      for (let c = 1; c < cols - 1; c++) {
+        const x = (c + 0.5) * cell;
+        const i = r * cols + c;
+        if (x >= start && x < end && cleaned[i] && !cleaned[i - 1] && !cleaned[i + 1] &&
+            (r === 0 || !cleaned[i - cols]) && cleaned[i + cols] &&
+            cleaned[i + cols - 1] && cleaned[i + cols + 1]) {
+          cleaned[i] = false;
+        }
+      }
+    }
+  }
+  return { on: cleaned, cols };
 }
 
 /** `u` is the cell's column along the marquee strip; `x` is where it sits now. */

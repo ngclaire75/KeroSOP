@@ -5,7 +5,11 @@
  * token; workspace calls also name the organisation (X-Org-Id), which the API
  * checks against membership and the database scopes with row-level security.
  */
-export const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+export const API = process.env.NEXT_PUBLIC_API_URL ?? (
+  process.env.NODE_ENV === "production"
+    ? "https://api-production-097d.up.railway.app"
+    : "http://localhost:8000"
+);
 
 export class ApiError extends Error {
   constructor(

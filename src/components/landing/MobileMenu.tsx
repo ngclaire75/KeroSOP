@@ -7,10 +7,17 @@ import { prefersReducedMotion } from "@/lib/random";
 
 type Link = { href: string; label: string };
 
-/* Circle wipe out of the menu button (26px from the right, 34px from the top). */
-const CLIP_OPEN = "circle(150vmax at calc(100% - 26px) 34px)";
-const CLIP_SHUT = "circle(0px at calc(100% - 26px) 34px)";
-const EASE = "cubic-bezier(0.76,0,0.24,1)";
+/* The curtain drops from the top edge and lifts back up on close. When the
+   header bar is showing, it starts from and stops at the bar's bottom edge. */
+const CLIP_OPEN = "inset(0% 0% 0% 0%)";
+const clipShut = (stopAt: number) => `inset(0% 0% calc(100% - ${stopAt}px) 0%)`;
+const CURTAIN = "cubic-bezier(0.83,0,0.17,1)";
+const OUT = "cubic-bezier(0.16,1,0.3,1)";
+const IN = "cubic-bezier(0.55,0,0.7,0.2)";
+/* How long the close sequence runs before the menu unmounts. */
+const EXIT_MS = 950;
+
+type Phase = "enter" | "open" | "exit";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -21,29 +28,33 @@ const lockPage = (locked: boolean) => {
 };
 
 /**
- * Full-screen mobile menu. A three.js dot matrix sweeps out of the menu
- * button and the links rise in one after another; the link under your
- * finger slides out. Scrolling behind it is locked while open.
+ * Full-screen mobile menu. A dark curtain drops from the top, then the
+ * rules draw across and each link rises out of
+ * its mask. Closing lifts the links out the top before the curtain rolls
+ * back up. Scrolling behind it is locked while open.
  */
 export function MobileMenu({
   open,
   onClose,
   links,
   current,
+  stopAt = 0,
 }: {
   open: boolean;
   onClose: () => void;
   links: Link[];
   current: number | null;
+  /* How far down (px) the curtain's edge starts on open and stops on close. */
+  stopAt?: number;
 }) {
   const [mounted, setMounted] = useState(false);
-  const [shown, setShown] = useState(false);
+  const [phase, setPhase] = useState<Phase>("enter");
   const [pick, setPick] = useState<number | null>(null);
   const closing = useRef(!open);
   const firstLink = useRef<HTMLAnchorElement>(null);
 
-  // Mount, then open on the next frame so the wipe has a start state; on
-  // close, play the wipe backwards before unmounting.
+  // Mount in the "enter" pose, then open on the next frame so every piece has
+  // a start state; on close, play the exit sequence before unmounting.
   useEffect(() => {
     closing.current = !open;
     let inner = 0;
@@ -51,10 +62,15 @@ export function MobileMenu({
       if (open) {
         setPick(null);
         setMounted(true);
-        inner = requestAnimationFrame(() => setShown(true));
-      } else setShown(false);
+        inner = requestAnimationFrame(() => setPhase("open"));
+      } else setPhase("exit");
     });
-    const t = open ? 0 : window.setTimeout(() => setMounted(false), prefersReducedMotion() ? 0 : 750);
+    const t = open
+      ? 0
+      : window.setTimeout(() => {
+          setMounted(false);
+          setPhase("enter");
+        }, prefersReducedMotion() ? 0 : EXIT_MS);
     return () => {
       cancelAnimationFrame(id);
       cancelAnimationFrame(inner);
@@ -69,6 +85,7 @@ export function MobileMenu({
     return () => lockPage(false);
   }, [open]);
 
+  const shown = phase === "open";
   useEffect(() => {
     if (shown) firstLink.current?.focus({ preventScroll: true });
   }, [shown]);
@@ -94,9 +111,40 @@ export function MobileMenu({
 
   if (!mounted) return null;
 
+  const still = prefersReducedMotion();
+  const exit = phase === "exit";
+  const n = links.length;
+  const t = (css: string) => (still ? "none" : css);
+
+  // On close the panel waits for the links to start leaving before it lifts.
+  const curtain = {
+    clipPath: shown ? CLIP_OPEN : clipShut(stopAt),
+    transition: t(`clip-path ${shown ? 0.8 : 0.7}s ${CURTAIN} ${shown ? 0 : 0.22}s`),
+  };
+
+  // Links rise from below with a slight tilt, and leave out the top.
   const rise = (i: number) => ({
-    transform: shown ? "translateY(0)" : "translateY(105%)",
-    transition: `transform 0.8s ${EASE} ${shown ? 0.18 + i * 0.06 : 0}s`,
+    transform: shown ? "none" : exit ? "translateY(-110%)" : "translateY(110%) rotate(5deg)",
+    transition: t(
+      shown ? `transform 1.1s ${OUT} ${0.42 + i * 0.065}s` : `transform 0.45s ${IN} ${(n - 1 - i) * 0.03}s`,
+    ),
+  });
+
+  // Rules draw in from the left and wipe out to the right.
+  const rule = (i: number) => ({
+    transform: shown ? "scaleX(1)" : "scaleX(0)",
+    transformOrigin: shown ? "left" : "right",
+    transition: t(shown ? `transform 1s ${OUT} ${0.36 + i * 0.065}s` : `transform 0.45s ${IN}`),
+  });
+
+  const fade = (delay: number) => ({
+    opacity: shown ? 1 : 0,
+    transform: shown ? "none" : exit ? "translateY(-12px)" : "translateY(16px)",
+    transition: t(
+      shown
+        ? `transform 0.9s ${OUT} ${delay}s, opacity 0.6s ${delay}s`
+        : `transform 0.4s ${IN}, opacity 0.3s`,
+    ),
   });
 
   return (
@@ -105,81 +153,79 @@ export function MobileMenu({
       role="dialog"
       aria-modal="true"
       aria-label="Menu"
-      className="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-[#0a0a0a] text-paper lg:hidden"
-      style={{
-        clipPath: shown ? CLIP_OPEN : CLIP_SHUT,
-        transition: `clip-path 0.75s ${EASE}`,
-      }}
+      className={`fixed inset-0 z-40 lg:hidden ${shown ? "" : "pointer-events-none"}`}
     >
-      <MenuField closing={closing} className="pointer-events-none fixed inset-0" />
+      <div
+        className="absolute inset-0 overflow-y-auto overscroll-contain bg-[#0a0a0a] text-paper will-change-[clip-path]"
+        style={curtain}
+      >
+        <MenuField closing={closing} className="pointer-events-none fixed inset-0" />
 
-      <div className="relative flex min-h-full flex-col px-4 pt-[92px] pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6">
-        <div
-          className="flex items-center justify-between border-b border-paper pb-3 text-xs font-semibold tracking-[0.14em] text-paper uppercase"
-          style={{ opacity: shown ? 1 : 0, transition: "opacity 0.4s 0.15s" }}
-        >
-          <span>Menu</span>
-          <span>
-            <span lang="zh-Hans">中文</span> / EN
-          </span>
-        </div>
+        <div className="relative flex min-h-full flex-col px-4 pt-[92px] pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6">
+          <div className="relative">
+            <div
+              className="flex items-center justify-between pb-3 text-xs font-semibold tracking-[0.14em] text-paper uppercase"
+              style={fade(0.38)}
+            >
+              <span>Menu</span>
+              <span>
+                <span lang="zh-Hans">中文</span> / EN
+              </span>
+            </div>
+            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-px bg-paper" style={rule(-1)} />
+          </div>
 
-        <nav
-          aria-label="Mobile"
-          className="mt-4"
-          onPointerMove={(e) => {
-            const a = (e.target as Element).closest<HTMLElement>("[data-idx]");
-            if (a) setPick(Number(a.dataset.idx));
-          }}
-        >
-          <ol>
-            {links.map((l, i) => {
-              const here = i === current;
-              return (
-                <li key={l.href} className="overflow-hidden border-b border-paper">
-                  <a
-                    ref={i === 0 ? firstLink : undefined}
-                    href={l.href}
-                    data-idx={i}
-                    onClick={(e) => go(e, l.href)}
-                    onFocus={() => setPick(i)}
-                    aria-current={here ? "location" : undefined}
-                    className="group grid grid-cols-[2.25rem_1fr_auto] items-center py-2.5 outline-none"
-                    style={rise(i)}
-                  >
-                    <span className="text-sm text-paper tabular-nums">{pad(i + 1)}</span>
-                    <span
-                      className={`display text-[length:calc(clamp(2.6rem,12.5vw,4.25rem)*var(--ts))] leading-[1] transition-transform duration-300 group-hover:translate-x-2 group-data-[hover]:translate-x-2 ${
-                        i === pick ? "translate-x-2" : ""
-                      }`}
+          <nav
+            aria-label="Mobile"
+            className="mt-4"
+            onPointerMove={(e) => {
+              const a = (e.target as Element).closest<HTMLElement>("[data-idx]");
+              if (a) setPick(Number(a.dataset.idx));
+            }}
+          >
+            <ol>
+              {links.map((l, i) => {
+                const here = i === current;
+                return (
+                  <li key={l.href} className="relative overflow-hidden">
+                    <a
+                      ref={i === 0 ? firstLink : undefined}
+                      href={l.href}
+                      data-idx={i}
+                      onClick={(e) => go(e, l.href)}
+                      onFocus={() => setPick(i)}
+                      aria-current={here ? "location" : undefined}
+                      className="group grid origin-bottom-left grid-cols-[2.25rem_1fr_auto] items-center py-2.5 outline-none will-change-transform"
+                      style={rise(i)}
                     >
-                      {l.label}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className={`size-2.5 rounded-full ${here ? "bg-red" : ""}`}
-                    />
-                  </a>
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
+                      <span className="text-sm text-paper tabular-nums">{pad(i + 1)}</span>
+                      <span
+                        className={`display text-[length:calc(clamp(2.6rem,12.5vw,4.25rem)*var(--ts))] leading-[1] transition-transform duration-300 group-hover:translate-x-2 group-data-[hover]:translate-x-2 ${
+                          i === pick ? "translate-x-2" : ""
+                        }`}
+                      >
+                        {l.label}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={`size-2.5 rounded-full ${here ? "bg-red" : ""}`}
+                      />
+                    </a>
+                    <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-px bg-paper" style={rule(i)} />
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
 
-        <div
-          className="mt-auto grid gap-2 pt-10"
-          style={{
-            opacity: shown ? 1 : 0,
-            transform: shown ? "none" : "translateY(24px)",
-            transition: `transform 0.8s ${EASE} ${shown ? 0.55 : 0}s, opacity 0.5s ${shown ? 0.55 : 0}s`,
-          }}
-        >
-          <Button href="/request-access" variant="white" className="w-full" onClick={onClose}>
-            Book a sample audit
-          </Button>
-          <Button href="/signup" variant="outline-light" className="w-full" onClick={onClose}>
-            Sign up
-          </Button>
+          <div className="mt-auto grid gap-2 pt-10" style={fade(0.75)}>
+            <Button href="/request-access" variant="white" className="w-full" onClick={onClose}>
+              Book a sample audit
+            </Button>
+            <Button href="/signup" variant="outline-light" className="w-full" onClick={onClose}>
+              Sign up
+            </Button>
+          </div>
         </div>
       </div>
     </div>

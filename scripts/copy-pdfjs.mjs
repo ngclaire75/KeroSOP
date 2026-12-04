@@ -10,3 +10,7 @@ mkdirSync(to, { recursive: true });
 cpSync(`${from}/legacy/build/pdf.worker.min.mjs`, `${to}/pdf.worker.min.mjs`);
 cpSync(`${from}/cmaps`, `${to}/cmaps`, { recursive: true });
 cpSync(`${from}/standard_fonts`, `${to}/standard_fonts`, { recursive: true });
+
+// Serve p5 as a browser-only module so server bundlers do not include it.
+mkdirSync("public/p5", { recursive: true });
+cpSync("node_modules/p5/lib/p5.esm.js", "public/p5/p5.esm.js");

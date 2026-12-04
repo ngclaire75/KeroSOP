@@ -41,7 +41,8 @@ export function useP5(sketch: Sketch) {
     });
     ro.observe(host);
 
-    import("p5").then(({ default: P5 }) => {
+    const p5Url = "/p5/p5.esm.js";
+    import(/* webpackIgnore: true */ p5Url).then(({ default: P5 }: { default: typeof import("p5").default }) => {
       if (cancelled) return;
       // p5 2.x validates every drawing call's arguments (friendly errors);
       // with hundreds of dots a frame that is most of the script time.

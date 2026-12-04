@@ -42,7 +42,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
 
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center p-4 sm:p-6 lg:p-8">
           <Link href="/" aria-label="KeroSOP home" className="pointer-events-auto">
-            <Logo tone="paper" className="block h-8 w-auto" />
+            <Logo tone="paper" className="block h-10 w-auto lg:h-11" />
           </Link>
         </div>
 

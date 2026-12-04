@@ -29,8 +29,8 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-## Deploy on Vercel
+## Deploy to Cloudflare Workers
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The frontend uses the OpenNext Cloudflare adapter. Set the `NEXT_PUBLIC_FIREBASE_*` values and `NEXT_PUBLIC_API_URL` in the build environment before building; these public values are embedded at build time. The API is a separate Python service in `backend/`, currently hosted on Railway with PostgreSQL and persistent file storage. The production frontend defaults to the existing Railway API; `NEXT_PUBLIC_API_URL` overrides it at build time. Its CORS configuration must allow the frontend origin. AI review requires a separately configured model service and is currently disabled.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Sign in with `npx wrangler login`, then run `npm run cf:build` to build or `npm run cf:deploy` to build and deploy. Configure the custom domain in Cloudflare after verifying the deployment. See [Cloudflare's OpenNext guide](https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/) for details.

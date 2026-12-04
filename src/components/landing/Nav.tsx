@@ -13,27 +13,18 @@ const links = [
 ];
 
 /**
- * Sticky header: transparent at the top of the page, a solid dark bar once
- * scrolled. A soft indicator slides behind the hovered link and otherwise
- * rests on the section currently in view.
+ * Header over the hero; it scrolls away with the page. A soft indicator
+ * slides behind the hovered link and otherwise rests on the section
+ * currently in view.
  */
 export function Nav() {
   const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [current, setCurrent] = useState<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [pill, setPill] = useState({ x: 0, w: 0, on: false });
   const navRef = useRef<HTMLElement>(null);
   const linkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const menuButton = useRef<HTMLButtonElement>(null);
-
-  // Once the page scrolls, the header turns into a solid dark bar.
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   // Scrollspy: which linked section sits across the middle of the viewport.
   useEffect(() => {
@@ -94,13 +85,7 @@ export function Nav() {
 
   return (
     <>
-      <header
-        className={`fixed inset-x-0 top-0 z-50 transition-[background-color,color] duration-300 ${
-          // The grey bar stays while the menu is open: the menu wipes in from the button, so a
-          // transparent header left the logo floating over the page until the wipe reached it.
-          scrolled || open ? "bg-[#141414] text-paper" : "bg-transparent text-paper"
-        }`}
-      >
+      <header className="absolute inset-x-0 top-0 z-50 text-paper">
         <Container>
           <div>
             <div className="grid h-[68px] grid-cols-[1fr_auto_1fr] items-center gap-4">
@@ -174,15 +159,15 @@ export function Nav() {
                 aria-label={open ? "Close menu" : "Open menu"}
                 onClick={() => setOpen((o) => !o)}
               >
-                <span className="relative block h-3 w-5" aria-hidden="true">
+                <span className="relative block h-[14px] w-6" aria-hidden="true">
                   <span
-                    className={`absolute left-0 h-[2px] w-5 bg-current transition-transform duration-200 ${
-                      open ? "top-[5px] rotate-45" : "top-0"
+                    className={`absolute left-0 h-[2px] w-6 bg-current transition-transform duration-200 ${
+                      open ? "top-[6px] rotate-45" : "top-0"
                     }`}
                   />
                   <span
-                    className={`absolute left-0 h-[2px] w-5 bg-current transition-transform duration-200 ${
-                      open ? "top-[5px] -rotate-45" : "top-[10px]"
+                    className={`absolute left-0 h-[2px] w-6 bg-current transition-transform duration-200 ${
+                      open ? "top-[6px] -rotate-45" : "top-[12px]"
                     }`}
                   />
                 </span>

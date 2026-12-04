@@ -32,16 +32,15 @@ void main() {
   float d = distance(c, uPointer) / uDpr;
   float ripple = uStrength * exp(-d * d / 26000.0) * (0.55 + 0.45 * cos(d / 16.0 - uTime * 6.0));
 
-  // Reveal: a front of dots sweeps out from the menu button.
-  float rev = distance(c, uOrigin) / length(uRes);
+  // Reveal: a front of dots sweeps down from the top edge with the curtain.
+  float rev = (uRes.y - c.y) / uRes.y * 0.75 + abs(c.x - uOrigin.x) / uRes.x * 0.12;
   float inside = smoothstep(uReveal, uReveal - 0.1, rev);
-  float front = exp(-pow((rev - uReveal) * 12.0, 2.0)) * step(0.001, uReveal);
 
-  float r = cell * (0.07 + 0.09 * (n * 0.25 + 0.5)) + cell * 0.3 * ripple + cell * 0.32 * front;
-  r *= max(inside, front);
+  float r = cell * (0.07 + 0.09 * (n * 0.25 + 0.5)) + cell * 0.3 * ripple;
+  r *= inside;
   float a = smoothstep(r, r - 1.2 * uDpr, length(f));
 
-  float heat = clamp(ripple * 1.5 + front + smoothstep(0.85, 1.4, n) * 0.7, 0.0, 1.0);
+  float heat = clamp(ripple * 1.5, 0.0, 1.0);
   vec3 col = mix(vec3(0.2), vec3(0.89, 0.024, 0.075), heat);
   gl_FragColor = vec4(col, a);
 }
@@ -49,7 +48,7 @@ void main() {
 
 /**
  * Backdrop for the mobile menu: a full-screen dot matrix (three.js shader).
- * It sweeps in from the menu button, drifts on a slow current, and ripples
+ * It sweeps down from the top edge, drifts on a slow current, and ripples
  * red wherever a finger moves. `closing` reverses the sweep.
  */
 export function MenuField({ closing, className = "" }: { closing: RefObject<boolean>; className?: string }) {
@@ -92,8 +91,8 @@ export function MenuField({ closing, className = "" }: { closing: RefObject<bool
         const dpr = renderer.getPixelRatio();
         uniforms.uDpr.value = dpr;
         uniforms.uRes.value.set(w * dpr, h * dpr);
-        // The menu button sits 26px from the right edge, 34px from the top.
-        uniforms.uOrigin.value.set((w - 26) * dpr, (h - 34) * dpr);
+        // The sweep front bows down from the top centre.
+        uniforms.uOrigin.value.set((w / 2) * dpr, h * dpr);
       },
       frame(t, dt) {
         const dpr = renderer.getPixelRatio();
@@ -110,8 +109,8 @@ export function MenuField({ closing, className = "" }: { closing: RefObject<bool
         smooth.x += (target.x - smooth.x) * Math.min(1, dt * 10);
         smooth.y += (target.y - smooth.y) * Math.min(1, dt * 10);
         uniforms.uPointer.value.set(smooth.x, smooth.y);
-        const want = pointer.inside ? 1 : 0;
-        uniforms.uStrength.value += (want - uniforms.uStrength.value) * Math.min(1, dt * 4);
+        const want = pointer.inside && !closing.current ? 1 : 0;
+        uniforms.uStrength.value += (want - uniforms.uStrength.value) * Math.min(1, dt * (closing.current ? 14 : 4));
       },
       dispose() {
         window.removeEventListener("touchend", lift);

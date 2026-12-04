@@ -350,18 +350,6 @@ export function CookieBanner() {
       }}
     >
       <CatHead />
-      {/* Same X as the mobile menu's close button. Closing counts as "Necessary only". */}
-      <button
-        type="button"
-        aria-label="Close"
-        onClick={() => choose(false)}
-        className="absolute top-[3px] right-0 z-10 inline-flex size-11 items-center justify-center rounded-full sm:top-[9px] sm:right-[4px]"
-      >
-        <span className="relative block h-3 w-5" aria-hidden="true">
-          <span className="absolute top-[5px] left-0 h-[2px] w-5 rotate-45 bg-current" />
-          <span className="absolute top-[5px] left-0 h-[2px] w-5 -rotate-45 bg-current" />
-        </span>
-      </button>
       <div className="px-5 pt-2 pb-6 sm:px-6 sm:pt-2 sm:pb-7">
         <h2 className="text-base font-bold sm:text-lg">Cookies, only if you say yes.</h2>
         <p className="mt-1.5 text-[13px] leading-[1.5] text-white/65 sm:mt-2 sm:text-[15px] sm:leading-[1.55]">
